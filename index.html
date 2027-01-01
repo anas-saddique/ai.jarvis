@@ -888,7 +888,16 @@
       const sendButton = document.getElementById("sendButton");
       const micButton = document.getElementById("micButton");
 
-      let conversationHistory = [];
+      let conversationHistory = JSON.parse(
+        localStorage.getItem("jarvisMemory") || "[]",
+      );
+
+      function saveJarvisMemory() {
+        localStorage.setItem(
+          "jarvisMemory",
+          JSON.stringify(conversationHistory),
+        );
+      }
 
       // ==========================================
       // JARVIS ORB STATES
@@ -1028,8 +1037,8 @@
 
       // ==========================================
       // SEND MESSAGE
-      // ==========================================
-
+      // ==================================== ======
+        
       async function sendMessage() {
         const message = userInput.value.trim();
 
@@ -1085,17 +1094,19 @@
             voiceReplyStarted = speakJarvis(data.reply);
           }
 
-          conversationHistory.push({
-            user: message,
-            assistant: data.reply,
-          });
+          conversationHistory.push(
+            { role: "user", content: message },
+            { role: "assistant", content: data.reply },
+          );
 
-          document.getElementById("historyContent").textContent =
-            conversationHistory
-              .map(
-                (item) => "You: " + item.user + "\nJARVIS: " + item.assistant,
-              )
-              .join("\n\n");
+          saveJarvisMemory();
+
+          historyContent.textContent = conversationHistory
+            .map(
+              (item) =>
+                (item.role === "user" ? "You: " : "JARVIS: ") + item.content,
+            )
+            .join("\n\n");
         } catch (error) {
           console.error(error);
 
@@ -1180,17 +1191,17 @@
         }
       }
       function stopAudioRecording() {
-  if (mediaRecorder && mediaRecorder.state === "recording") {
-    mediaRecorder.stop();
-  }
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          mediaRecorder.stop();
+        }
 
-  if (microphoneStream) {
-    microphoneStream.getTracks().forEach(track => track.stop());
-    microphoneStream = null;
-  }
+        if (microphoneStream) {
+          microphoneStream.getTracks().forEach((track) => track.stop());
+          microphoneStream = null;
+        }
 
-  statusText.textContent = "PROCESSING AUDIO...";
-}
+        statusText.textContent = "PROCESSING AUDIO...";
+      }
       function startListening() {
         if (!recognition || !listening) return;
 
